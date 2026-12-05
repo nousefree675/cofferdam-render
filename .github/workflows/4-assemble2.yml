@@ -1,0 +1,32 @@
+name: assemble2
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: render run id
+        required: true
+permissions:
+  contents: write
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ar
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      - name: encode
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          for n in $(seq 1 14); do
+            find ar/shot-$n -name '*.png' | sort
+          done > list.txt
+          wc -l list.txt
+          cat list.txt | xargs cat | ffmpeg -y -framerate 24 -f image2pipe -c:v png -i - -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -movflags +faststart cofferdam_video.mp4
+          ls -la cofferdam_video.mp4
+      - name: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create video-${{ inputs.run_id }} cofferdam_video.mp4 --title video --notes video --repo ${{ github.repository }}
