@@ -1,0 +1,31 @@
+name: render
+on: workflow_dispatch
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: unpack kit
+        run: |
+          cat kit.part.* | tar xz
+          npm install
+          python3 ph.py island_tree_01 island_tree_02
+      - name: render frames
+        env:
+          TOON: "1"
+          VW: "720"
+          VH: "1280"
+        run: |
+          case ${{ matrix.shot }} in 1) d=7;; 2) d=4;; 3) d=7;; 4) d=5;; 5) d=6;; 6) d=5;; 7) d=5;; 8) d=6;; 9) d=6;; 10) d=7;; 11) d=6;; 12) d=8;; 13) d=7;; 14) d=8;; esac
+          node render.js vid ${{ matrix.shot }} $((d*24))
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shot-${{ matrix.shot }}
+          path: frames/
